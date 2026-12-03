@@ -194,3 +194,19 @@ suite "jwk okp generate":
   test "rejects unsupported OKP curve":
     expect(JoseError):
       discard jwkOkpGenerate("X448")
+
+suite "jwk ec leading zeros":
+  test "EC coords keep fixed-length encoding (leading zero preserved)":
+    # Regression: jwkToJson used base64urlUInt for x/y/d, stripping
+    # leading zeros. Ephemeral ECDH-ES keys with a zero-leading coord
+    # then failed to parse (fixedParam length check), flaking JWE tests.
+    let key = jwkFromJsonStr(
+      """{"kty":"EC","crv":"P-256","x":"AB0EPl-QlbYwVnoBqBtr6Fy3znuA535LKxbtQZcXLb8","y":"Ro7fcw7rxtew9zYpMxroYzWEhdYT0ktzT5xn0JoOFSg","d":"tbh-3Ykx4OWgz3XBoH5-SEVNO9vd0z3cFJpyqEMfezw"}""")
+    let pubJson = jwkToJson(jwkToPublic(key))
+    check pubJson["x"].getStr() == "AB0EPl-QlbYwVnoBqBtr6Fy3znuA535LKxbtQZcXLb8"
+    check b64urlDecode(pubJson["x"].getStr()).len == 32
+    check b64urlDecode(pubJson["y"].getStr()).len == 32
+    let rt = jwkFromJson(jwkToJson(key, includePrivate = true))
+    check rt.ecPub.x == key.ecPub.x
+    check rt.ecPub.y == key.ecPub.y
+    check jwkThumbprint(key).len > 0

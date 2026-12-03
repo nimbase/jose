@@ -331,10 +331,10 @@ proc jwkToJson*(key: Jwk, includePrivate = false): JsonNode =
     let coordLen = ecdsaAlgo.curveParams(key.ecCurve).coordLen
     result["kty"] = %"EC"
     result["crv"] = %ecCrvFromCurve(key.ecCurve)
-    result["x"] = %b64urlEncodeInt(toBytesBE(key.ecPub.x, coordLen))
-    result["y"] = %b64urlEncodeInt(toBytesBE(key.ecPub.y, coordLen))
+    result["x"] = %b64urlEncode(toBytesBE(key.ecPub.x, coordLen))
+    result["y"] = %b64urlEncode(toBytesBE(key.ecPub.y, coordLen))
     if includePrivate and key.ecHasPrivate:
-      result["d"] = %b64urlEncodeInt(toBytesBE(key.ecPriv.d, coordLen))
+      result["d"] = %b64urlEncode(toBytesBE(key.ecPriv.d, coordLen))
   of jwkOKP:
     result["kty"] = %"OKP"
     result["crv"] = %key.okpCrv
@@ -400,9 +400,9 @@ proc jwkThumbprint*(key: Jwk): string =
     let coordLen = ecdsaAlgo.curveParams(key.ecCurve).coordLen
     canonical = "{\"crv\":\"" & ecCrvFromCurve(key.ecCurve) &
       "\",\"kty\":\"EC\",\"x\":\"" &
-      b64urlEncodeInt(toBytesBE(key.ecPub.x, coordLen)) &
+      b64urlEncode(toBytesBE(key.ecPub.x, coordLen)) &
       "\",\"y\":\"" &
-      b64urlEncodeInt(toBytesBE(key.ecPub.y, coordLen)) & "\"}"
+      b64urlEncode(toBytesBE(key.ecPub.y, coordLen)) & "\"}"
   of jwkOKP:
     canonical = "{\"crv\":\"" & key.okpCrv & "\",\"kty\":\"OKP\",\"x\":\"" &
       b64urlEncode(key.okpPub) & "\"}"
